@@ -49,6 +49,7 @@ services:
         condition: service_healthy
     environment:
       - ENVIRONMENT=development
+      - DEBUG=${DEBUG:-True}
       - DATABASE_URL=postgresql://postgres:postgres@db:5432/${POSTGRES_DB:-${APP_SLUG:-django-starter-kit}}
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://clickstack:4317
       - OTEL_ENABLED=${OTEL_ENABLED:-true}

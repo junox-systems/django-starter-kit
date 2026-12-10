@@ -4,6 +4,7 @@ from django.contrib.sessions.middleware import SessionMiddleware
 from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.urls import reverse
+from django.views.defaults import page_not_found, permission_denied, server_error
 
 from apps.orgs.models import Organization
 from apps.users.models import User
@@ -121,4 +122,31 @@ class CottonPrimitivesTests(SimpleTestCase):
                 html = render_to_string(template, ctx)
                 self.assertNotIn("<c-", html)
                 self.assertIn(marker, html)
+
+
+class ErrorPagesTests(SimpleTestCase):
+    """Error templates render through Django's default handlers with no uncompiled Cotton tags."""
+
+    def test_404_page(self):
+        request = RequestFactory().get("/does-not-exist/")
+        response = page_not_found(request, Exception("missing"))
+        self.assertEqual(response.status_code, 404)
+        self.assertNotContains(response, "<c-", status_code=404)
+        self.assertContains(response, "Page not found", status_code=404)
+
+    def test_403_page(self):
+        request = RequestFactory().get("/forbidden/")
+        response = permission_denied(request, Exception("denied"))
+        self.assertEqual(response.status_code, 403)
+        self.assertNotContains(response, "<c-", status_code=403)
+        self.assertContains(response, "Access denied", status_code=403)
+
+    def test_500_page(self):
+        # handler500 renders with an empty Context (no request), so it must not depend on request context.
+        request = RequestFactory().get("/boom/")
+        response = server_error(request)
+        self.assertEqual(response.status_code, 500)
+        self.assertNotContains(response, "<c-", status_code=500)
+        self.assertContains(response, "Something went wrong", status_code=500)
+
 
