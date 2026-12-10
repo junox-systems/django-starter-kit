@@ -123,6 +123,16 @@ class CottonPrimitivesTests(SimpleTestCase):
                 self.assertNotIn("<c-", html)
                 self.assertIn(marker, html)
 
+    def test_dialog_omits_aria_describedby_without_description(self):
+        without_desc = render_to_string("cotton/dialog.html", {"id": "d1", "title": "Hi"})
+        self.assertNotIn("aria-describedby", without_desc)
+
+        with_desc = render_to_string(
+            "cotton/dialog.html", {"id": "d2", "title": "Hi", "description": "Details"}
+        )
+        self.assertIn('aria-describedby="d2-description"', with_desc)
+        self.assertIn('id="d2-description"', with_desc)
+
 
 class ErrorPagesTests(SimpleTestCase):
     """Error templates render through Django's default handlers with no uncompiled Cotton tags."""
