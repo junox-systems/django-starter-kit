@@ -178,3 +178,13 @@ class EmailBackendTests(SimpleTestCase):
             "django.core.mail.backends.smtp.EmailBackend localhost",
             result.stderr,
         )
+
+
+class QClusterSettingsTests(SimpleTestCase):
+    def test_retry_always_exceeds_timeout(self):
+        result = load_settings(
+            "config.settings.base",
+            "s.Q_CLUSTER['timeout'], s.Q_CLUSTER['retry']",
+            Q_CLUSTER_TIMEOUT="2000",
+        )
+        self.assertEqual(result.stdout.strip(), "2000 2060", result.stderr)
