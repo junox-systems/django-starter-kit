@@ -56,3 +56,7 @@ desktop.ini
 
 # pnpm store created by the dev container
 .pnpm-store/
+
+# Django collectstatic and local media uploads
+staticfiles/
+media/
