@@ -4,6 +4,7 @@ from django.contrib.sessions.middleware import SessionMiddleware
 from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.urls import reverse
+from django.utils.safestring import mark_safe
 from django.views.defaults import page_not_found, permission_denied, server_error
 
 from apps.orgs.models import Organization
@@ -132,6 +133,15 @@ class CottonPrimitivesTests(SimpleTestCase):
         )
         self.assertIn('aria-describedby="d2-description"', with_desc)
         self.assertIn('id="d2-description"', with_desc)
+
+    def test_progress_defaults_to_zero_and_forwards_attrs(self):
+        html = render_to_string(
+            "cotton/progress.html",
+            {"percent": None, "attrs": mark_safe('aria-label="Upload"')},
+        )
+        self.assertIn('aria-valuenow="0"', html)
+        self.assertIn('style="width: 0%"', html)
+        self.assertIn('aria-label="Upload"', html)
 
 
 class ErrorPagesTests(SimpleTestCase):
