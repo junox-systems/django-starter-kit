@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.7.0](https://github.com/junox-systems/django-starter-kit/compare/v0.6.0...v0.7.0) (2026-12-10)
+
+
+### Features
+
+* add Cotton error pages and dev-no-debug command ([fd12c84](https://github.com/junox-systems/django-starter-kit/commit/fd12c84a820fd4a55ffa79710bba1a560f50d6ff))
+* harden dev supervisor, add Cotton primitives, env Q_CLUSTER ([cb6087a](https://github.com/junox-systems/django-starter-kit/commit/cb6087af4eeeb0de130f320054a325714031507b))
+
+
+### Bug Fixes
+
+* **deploy:** flatten swarm interpolation in the stack file ([69b36dc](https://github.com/junox-systems/django-starter-kit/commit/69b36dcfe4803382d3f6761141c3f249a55248c5))
+* **dev:** enable WhiteNoise finders when DEBUG is False ([64408e3](https://github.com/junox-systems/django-starter-kit/commit/64408e353e1785d07c96d9e9f343de7ef636734c))
+* **dev:** namespace the dev stack by app slug ([a89e373](https://github.com/junox-systems/django-starter-kit/commit/a89e3739d432493cdcfc5d9c810d805c2ab9dbf6))
+
 ## [0.6.0](https://github.com/junox-systems/django-starter-kit/compare/v0.5.0...v0.6.0) (2026-10-29)
 
 
