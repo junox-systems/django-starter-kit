@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.template.loader import render_to_string
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.urls import reverse
 
 from apps.orgs.models import Organization
@@ -98,3 +98,27 @@ class MessagesToastTests(TestCase):
         html = self.render()
         self.assertIn('id="toaster"', html)
         self.assertNotIn("<template", html)
+
+
+class CottonPrimitivesTests(SimpleTestCase):
+    """Generic Basecoat Cotton components render without uncompiled tags."""
+
+    def test_new_primitives_render(self):
+        cases = [
+            ("cotton/empty.html", {"title": "Nothing yet", "description": "Add one."}, 'class="empty"'),
+            ("cotton/table.html", {"caption": "Items"}, 'class="table-container"'),
+            (
+                "cotton/breadcrumb.html",
+                {"back": "Orgs", "back_url": "/orgs/", "current": "Acme"},
+                'aria-current="page"',
+            ),
+            ("cotton/dialog.html", {"id": "confirm", "title": "Sure?"}, 'class="dialog"'),
+            ("cotton/progress.html", {"percent": 42}, 'aria-valuenow="42"'),
+            ("cotton/choice.html", {"name": "plan", "value": "pro", "checked": True}, 'type="radio"'),
+        ]
+        for template, ctx, marker in cases:
+            with self.subTest(template=template):
+                html = render_to_string(template, ctx)
+                self.assertNotIn("<c-", html)
+                self.assertIn(marker, html)
+

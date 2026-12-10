@@ -186,6 +186,12 @@ All server markup built from `templates/cotton/`. Pages compose; never repeat Ba
 | `<c-field for label help errors>` | one hand-built control; control in slot |
 | `<c-center class="max-w-md">` | centered logged-out page (auth) |
 | `<c-avatar src alt initial size>` | avatar image or initials fallback. `size` = `sm` / `lg` |
+| `<c-empty title description>` | Basecoat empty state; `icon` slot + action in default slot |
+| `<c-table caption class>` | Basecoat `.table-container` + `.table`; caption + rows in slot |
+| `<c-breadcrumb back back_url current>` | two-level breadcrumb |
+| `<c-dialog id title description class>` | native `<dialog class="dialog">`; body in slot, buttons in `actions` slot |
+| `<c-progress percent class>` | Basecoat progress bar (`0`–`100`) |
+| `<c-choice name value checked required compact class>` | selectable radio card |
 | `<c-messages>` | Django messages → Basecoat toasts. Once, end of `base.html`. Never `toaster.toast()` with server data — unescaped |
 | `<c-header>` `<c-footer>` `<c-theme-toggle>` `<c-icon.*>` | chrome |
 

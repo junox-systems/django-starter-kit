@@ -342,9 +342,11 @@ Q_CLUSTER = {
     # One app name, one role: the same code starts the default or heavy worker.
     "name": f"{APP_SLUG}-{env('Q_CLUSTER_ROLE', default='default')}",
     "orm": "default",
-    "workers": 2,
-    "timeout": 25 * 60,  # seconds, hard limit per task
-    "retry": 30 * 60,  # re-queue tasks not acknowledged by then; must exceed timeout
+    "workers": env.int("Q_CLUSTER_WORKERS", default=2),
+    "timeout": env.int("Q_CLUSTER_TIMEOUT", default=25 * 60),  # seconds, hard limit per task
+    # Re-queue tasks not acknowledged by then; must exceed timeout or a live
+    # task is handed to a second worker.
+    "retry": env.int("Q_CLUSTER_RETRY", default=30 * 60),
     "max_attempts": 5,
     "catch_up": False,  # skip schedules missed while the cluster was down
 }
