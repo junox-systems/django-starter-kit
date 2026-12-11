@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.2](https://github.com/junox-systems/django-starter-kit/compare/v0.7.1...v0.7.2) (2026-12-11)
+
+
+### Bug Fixes
+
+* **deps:** update django, allauth, cryptography, urllib3 ([1083d7a](https://github.com/junox-systems/django-starter-kit/commit/1083d7ae4000681a1f5bcb24068b9f0e7114759d))
+
 ## [0.7.1](https://github.com/junox-systems/django-starter-kit/compare/v0.7.0...v0.7.1) (2026-12-11)
 
 
