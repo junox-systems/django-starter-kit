@@ -583,15 +583,15 @@ openapi = [
 
 [[package]]
 name = "django-paradedb"
-version = "0.15.0"
+version = "0.20.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "django" },
     { name = "json5" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/df/91/45ad47cdd32b0ce219ed4f7df1a80b00d885ccd8d014e6193d55b7f2cdec/django_paradedb-0.15.0.tar.gz", hash = "sha256:603901c729db574bff5f39c9db0d0af129df40acc9071e9061380824db426d8b", size = 134998, upload-time = "2026-10-16T22:02:01.675Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ec/b2/d512f162e721bb35c86cf3155de707b24ec9f5168e5984ca0d563fd2a375/django_paradedb-0.20.0.tar.gz", hash = "sha256:5962997e614cf8ed9d702028ec1139670dcd12580cd049775fdbe3eedde57ff2", size = 139262, upload-time = "2026-12-09T15:59:46.724Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/41/3a/af480254fb0fd48cd5b0674c854d18e9ae24b4712698c9564518a3c3f479/django_paradedb-0.15.0-py3-none-any.whl", hash = "sha256:dcd48b07b57a2b93ed01aae31a9e4cf99bbe84a608f136331db78cf11b8cfef9", size = 32585, upload-time = "2026-10-16T22:02:00.042Z" },
+    { url = "https://files.pythonhosted.org/packages/9b/c8/2176970c06e5714f6d29381b7c300deec8cbe5934f0c0681dcebcb982bb0/django_paradedb-0.20.0-py3-none-any.whl", hash = "sha256:dd8c377ac26cc7300dd00fd0bab838efa11760f442c97555f088771f6fa5d346", size = 34763, upload-time = "2026-12-09T15:59:45.76Z" },
 ]
 
 [[package]]
@@ -679,7 +679,7 @@ requires-dist = [
     { name = "django-imagekit", specifier = ">=5.0.0" },
     { name = "django-import-export", specifier = ">=4.4.1" },
     { name = "django-modern-rest", extras = ["jwt", "msgspec", "openapi"], specifier = ">=0.16.0" },
-    { name = "django-paradedb", specifier = ">=0.15.0" },
+    { name = "django-paradedb", specifier = ">=0.20.0" },
     { name = "django-q2", specifier = ">=1.11.1" },
     { name = "django-storages", specifier = ">=1.14.0" },
     { name = "django-vite", specifier = ">=3.1.0" },

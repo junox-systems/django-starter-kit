@@ -40,7 +40,7 @@ dependencies = [
     "django-import-export>=4.4.1",
     "opentelemetry-instrumentation-asgi>=0.62b1",
     "dj-control-room[cache,urls,signals]>=1.8.1",
-    "django-paradedb>=0.15.0",
+    "django-paradedb>=0.20.0",
     "django-cotton>=2.8.0",
 ]
 

@@ -22,7 +22,7 @@ fail() {
 trap cleanup EXIT
 
 docker network create "$P" >/dev/null
-docker run -d --name "$P-db" --network "$P" -e POSTGRES_USER=${APP_SLUG:-django-starter-kit} -e POSTGRES_PASSWORD=smoke -e POSTGRES_DB=${APP_SLUG:-django-starter-kit} paradedb/paradedb:0.26.2-pg18 >/dev/null
+docker run -d --name "$P-db" --network "$P" -e POSTGRES_USER=${APP_SLUG:-django-starter-kit} -e POSTGRES_PASSWORD=smoke -e POSTGRES_DB=${APP_SLUG:-django-starter-kit} paradedb/paradedb:0.28.0-pg18 >/dev/null
 docker run -d --name "$P-web" --network "$P" "${ENV[@]}" "$IMAGE" >/dev/null
 docker run -d --name "$P-q" --network "$P" "${ENV[@]}" "$IMAGE" python manage.py qcluster >/dev/null
 
