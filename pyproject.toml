@@ -14,7 +14,7 @@ dependencies = [
     # Auth
     "django-allauth[idp-oidc,mfa,socialaccount]>=65.23.1",
     # API
-    "django-modern-rest[jwt,msgspec,openapi]>=0.16.0",
+    "django-modern-rest[jwt,msgspec,openapi]>=0.17.0",
     # Frontend
     "django-vite>=3.1.0",
     # Storage & Media
