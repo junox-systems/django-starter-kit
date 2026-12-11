@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.1](https://github.com/junox-systems/django-starter-kit/compare/v0.7.0...v0.7.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **cotton:** default progress percent to 0 and forward attrs ([1b7f423](https://github.com/junox-systems/django-starter-kit/commit/1b7f4238c630f668daeeabe376db22f4f145fe9d))
+* **cotton:** omit aria-describedby when dialog has no description ([766335f](https://github.com/junox-systems/django-starter-kit/commit/766335ff0d2dcd0fe14dd947d1f8e1f6d550861e))
+* **q:** ensure Q_CLUSTER retry exceeds timeout ([0711019](https://github.com/junox-systems/django-starter-kit/commit/0711019eab9b818ff4a0e0053e78476107ce2b61))
+
 ## [0.7.0](https://github.com/junox-systems/django-starter-kit/compare/v0.6.0...v0.7.0) (2026-12-10)
 
 
