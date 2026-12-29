@@ -97,7 +97,10 @@ def org_detail(request, pk):
     can_manage_keys = rbac.check_access(request, "orgs.manage_members", org)
     assignable_roles = rbac.administrable_roles(request)
     new_api_key = request.session.pop("new_api_key", None)
-    if new_api_key and new_api_key.get("org_id") != str(org.pk):
+    if new_api_key and (
+        new_api_key.get("org_id") != str(org.pk)
+        or timezone.now().timestamp() - float(new_api_key.get("issued_at", 0)) > 120
+    ):
         new_api_key = None
     admin_role_ids = {r.pk for r in assignable_roles}
     api_keys = (
@@ -266,6 +269,7 @@ def api_key_issue(request, pk):
         "org_id": str(org.pk),
         "name": key.name,
         "token": raw,
+        "issued_at": timezone.now().timestamp(),
     }
     return redirect("org_detail", pk=pk)
 

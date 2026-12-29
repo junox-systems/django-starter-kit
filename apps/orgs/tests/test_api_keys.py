@@ -127,6 +127,18 @@ class OrgApiKeyUITests(TestCase):
         assert raw.encode() not in res2.content
         assert key.prefix.encode() in res2.content
 
+        # Stale new_api_key in session (>120s) is discarded without rendering.
+        session = self.client.session
+        session["new_api_key"] = {
+            "org_id": str(self.org.pk),
+            "name": "Stale",
+            "token": "dsk_stale_token",
+            "issued_at": 0,
+        }
+        session.save()
+        res3 = self.client.get(reverse("org_detail", args=[self.org.pk]))
+        assert b"dsk_stale_token" not in res3.content
+
         # Owner revokes key.
         rev_res = self.client.post(
             reverse("org_api_key_revoke", args=[self.org.pk, key.pk]),
