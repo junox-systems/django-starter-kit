@@ -328,9 +328,16 @@ def current_session(request):
 def activate(request, membership):
     """Make `membership`'s organization the session's organization (CreateSession if it is not already)."""
     session = current_session(request)
-    if session and session.membership.pk == membership.pk:
+    if session and isinstance(session.membership, Membership) and session.membership.pk == membership.pk:
         return session
     return create_session(request, membership)
+
+
+def _require_membership_session(request):
+    session = _require_session(request)
+    if not isinstance(session.membership, Membership):
+        raise RBACError("API key sessions cannot mutate active roles.")
+    return session
 
 
 def _dropped(session):
@@ -340,7 +347,7 @@ def _dropped(session):
 
 def add_active_role(request, role):
     """AddActiveRole. Valid iff the user is authorized for `role` and it is not active yet."""
-    session = _require_session(request)
+    session = _require_membership_session(request)
     if role.pk not in {r.pk for r in authorized_roles(session.membership)}:
         raise RBACError(f"Not authorized for {role}.")
     if role.pk in {r.pk for r in session.roles}:
@@ -350,7 +357,7 @@ def add_active_role(request, role):
 
 def drop_active_role(request, role):
     """DropActiveRole. Valid iff `role` is active in the session."""
-    session = _require_session(request)
+    session = _require_membership_session(request)
     if role.pk not in {r.pk for r in session.roles}:
         raise RBACError(f"{role} is not active.")
     return _store(request, session.membership, _dropped(session) | {role.pk})

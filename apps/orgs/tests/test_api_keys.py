@@ -75,6 +75,11 @@ class OrgApiKeyModelAndAuthTests(TestCase):
         key.refresh_from_db()
         assert key.last_used_at is not None
 
+        with self.assertRaises(rbac.RBACError):
+            rbac.add_active_role(req_ok, self.member_role)
+        with self.assertRaises(rbac.RBACError):
+            rbac.drop_active_role(req_ok, self.admin_role)
+
 
 class OrgApiKeyUITests(TestCase):
     def setUp(self):
