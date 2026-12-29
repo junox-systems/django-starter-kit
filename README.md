@@ -113,9 +113,12 @@ Implemented components: **Core RBAC** (§5.1, §6.1) and **Limited Role Hierarch
 
 ## Custom Apps & Features
 
-Optional domain apps live on feature branches/worktrees and compose cleanly on top of `apps/orgs`, `apps/api`, and ParadeDB without bloating the core kit:
+Add domain apps under `apps/<name>/` rather than extending `core`. New features get these primitives out of the box:
 
-- **`feat/context-library`:** org-scoped document store, `xberg` chunking, and ParadeDB BM25 retrieval (see `.worktrees/context-library` when active).
+- **Models & Tenancy:** inherit `apps.core.models.BaseModel` (UUID v7 PK + timestamps), register with `auditlog`, and attach an `organization` FK for automatic `orgs.rbac.check_access()` scoping.
+- **API & Auth:** build endpoints with `dmr.Controller` + `MsgspecSerializer` in `apps/api/`, authenticated via `DjangoSessionSyncAuth` (browser) or `OrgApiKeySyncAuth` (`dsk_` Bearer tokens).
+- **Search & Background Jobs:** add `ParadeDBIndex` for BM25/pgvector search and `django_q.tasks.async_task` (with `apps.core.tasks.retry`) for Postgres-backed async jobs.
+- **UI:** compose server views from `templates/cotton/` (`<c-*>`) extending `base_app.html`, and drop in Svelte 5 islands via `svelte-bridge` only where client state is needed.
 
 ---
 
