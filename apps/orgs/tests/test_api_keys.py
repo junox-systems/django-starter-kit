@@ -3,6 +3,7 @@
 from datetime import timedelta
 from types import SimpleNamespace
 
+from django.contrib.auth.models import AnonymousUser
 from django.test import RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -66,8 +67,10 @@ class OrgApiKeyModelAndAuthTests(TestCase):
 
         # Case-insensitive Bearer activates RBAC session scoped to org.
         req_ok = self.rf.get("/api/v1/test/", HTTP_AUTHORIZATION=f"bearer {raw}")
+        req_ok.user = AnonymousUser()
         result = auth(None, SimpleNamespace(request=req_ok))
         assert result is auth
+        assert req_ok.user.is_anonymous
         assert rbac.check_access(req_ok, "orgs.manage_members", self.org)
         assert not rbac.check_access(req_ok, "orgs.delete_organization", self.org)
         assert not rbac.check_access(req_ok, "orgs.manage_members", self.other_org)

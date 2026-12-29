@@ -19,7 +19,12 @@ if TYPE_CHECKING:
 
 
 class OrgApiKeySyncAuth(SyncAuth):
-    """Authenticate external/CLI callers via `Authorization: Bearer dsk_...`."""
+    """Authenticate external/CLI callers via `Authorization: Bearer dsk_...`.
+
+    Leaves `request.user` unchanged (AnonymousUser for unauthenticated callers);
+    controllers using this auth must authorize via `rbac.check_access()` or
+    `rbac.current_session()`, never `request.user`.
+    """
 
     __slots__ = ("security_scheme_name",)
 
