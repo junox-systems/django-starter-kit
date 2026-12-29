@@ -14,7 +14,7 @@ A modern, production-ready Django starter kit — opinionated, lean, and ready t
 | **Whitenoise** | Static file serving |
 | **django-allauth** | Auth — local accounts, OIDC/SSO, social login |
 | **django-auditlog** | Automatic model change tracking |
-| **Organizations + RBAC** (`apps/orgs`) | Teams, email invitations, role-based access control after ANSI INCITS 359-2004 |
+| **Organizations + RBAC** (`apps/orgs`) | Teams, email invitations, role-based access control after ANSI INCITS 359-2004, org-scoped Bearer API keys (`OrgApiKey`) |
 | **django-imagekit** | On-demand image processing (avatar thumbnails) |
 | **django-storages** | Media backend chosen by `STORAGE_BACKEND`: local disk, S3, Azure or GCS |
 | **django-anymail** | Transactional email via Resend (or any SMTP server) |
@@ -107,6 +107,15 @@ Implemented components: **Core RBAC** (§5.1, §6.1) and **Limited Role Hierarch
 - Check access with `rbac.check_access(request, "app_label.codename", obj)`. Models owned by an organization get checks for free through an `organization` foreign key.
 - Nobody can grant or remove more than they hold. Every organization keeps at least one owner, and every member keeps at least one role.
 - Implementation and the mapping from the standard's functions: `apps/orgs/rbac.py`, `apps/orgs/models.py`.
+- **Org API Keys (`OrgApiKey`):** issue role-scoped `dsk_` Bearer tokens from the org page (SHA-256 hashed, optional TTL, instant revocation) and authenticate DMR endpoints with `apps/api/auth.py` (`OrgApiKeySyncAuth`). OpenAPI docs (`/docs/openapi.json`, `/docs/swagger/`) are staff-gated.
+
+---
+
+## Custom Apps & Features
+
+Optional domain apps live on feature branches/worktrees and compose cleanly on top of `apps/orgs`, `apps/api`, and ParadeDB without bloating the core kit:
+
+- **`feat/context-library`:** org-scoped document store, `xberg` chunking, and ParadeDB BM25 retrieval (see `.worktrees/context-library` when active).
 
 ---
 
@@ -164,10 +173,10 @@ django-starter-kit/
 ├── apps/
 │   ├── core/          # BaseModel (UUID + timestamps) — keep lean
 │   ├── users/         # User model (email login, avatar, auditlog)
-│   ├── api/           # API endpoints (DMR)
+│   ├── api/           # API endpoints (DMR + OrgApiKeySyncAuth)
 │   ├── pages/         # Static/marketing pages, terms, privacy
 │   ├── dashboard/     # Authenticated home
-│   └── orgs/          # Organizations, RBAC roles (INCITS 359), email invitations
+│   └── orgs/          # Organizations, RBAC roles (INCITS 359), invitations, API keys
 ├── config/
 │   ├── settings/
 │   │   ├── base.py        # Shared config
