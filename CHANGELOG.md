@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.8.0](https://github.com/junox-systems/django-starter-kit/compare/v0.7.2...v0.8.0) (2027-01-02)
+
+
+### Features
+
+* **api,nav:** wire context_library DMR endpoints and sidebar ([156c4d7](https://github.com/junox-systems/django-starter-kit/commit/156c4d71a0931ecbcc05966fb1f73cf364292267))
+* **context_library:** add app, models, ingestion, and BM25 retrieval ([df9b1d6](https://github.com/junox-systems/django-starter-kit/commit/df9b1d6e03c5825443db0f7d3fd949b323988cd7))
+* **context_library:** add Cotton templates and Svelte uploader ([9804b78](https://github.com/junox-systems/django-starter-kit/commit/9804b789ccfa838507cdd621d71d51b5dbf31080))
+* **context_library:** add org-scoped document store and BM25 retrieval ([df426d2](https://github.com/junox-systems/django-starter-kit/commit/df426d2b61157f343132f729765a0535485a6025))
+* **orgs,api:** add OrgApiKey, Bearer auth, and staff-gated OpenAPI ([ba92fec](https://github.com/junox-systems/django-starter-kit/commit/ba92fec936c9e9e1a8e48c888dd4d4ba34e611ab))
+
+
+### Bug Fixes
+
+* **context_library,api:** harden authz, retrieval, Cotton UI, and tests ([ae5d01f](https://github.com/junox-systems/django-starter-kit/commit/ae5d01f0ae695ad0846166531b2b8d45be3b6fdc))
+* **context_library,nginx,svelte:** resolve CodeRabbit review findings ([41fdea3](https://github.com/junox-systems/django-starter-kit/commit/41fdea338c10c94061307ae0577b921eecef6f0f))
+* **orgs:** expire one-time API key reveal in session after 120s ([f91c09a](https://github.com/junox-systems/django-starter-kit/commit/f91c09abea69efc61ecb3cc2646813a0076d9a23))
+* **orgs:** guard role-session helpers against API key subjects ([e503b28](https://github.com/junox-systems/django-starter-kit/commit/e503b28289a7abbed3f6d6de160cf9972689081e))
+
+
+### Documentation
+
+* **api:** document AnonymousUser contract on OrgApiKeySyncAuth ([044bb11](https://github.com/junox-systems/django-starter-kit/commit/044bb11bff6ecb83110e64c84c8d6be49871b092))
+* note ParadeDB testcontainers requirement for just test ([4a37de3](https://github.com/junox-systems/django-starter-kit/commit/4a37de30022ba46fbf717bdbb284b785e4531a2f))
+* **readme:** describe actual primitives for custom apps ([f62897f](https://github.com/junox-systems/django-starter-kit/commit/f62897f45aff646d59477f99afd245b6fa0b652d))
+* **readme:** document OrgApiKey, gated OpenAPI, and custom features ([a0a39b5](https://github.com/junox-systems/django-starter-kit/commit/a0a39b53538732ae2838266fdc26754b23ebd426))
+
 ## [0.7.2](https://github.com/junox-systems/django-starter-kit/compare/v0.7.1...v0.7.2) (2026-12-11)
 
 
