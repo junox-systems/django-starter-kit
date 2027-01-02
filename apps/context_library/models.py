@@ -177,4 +177,4 @@ class RetrievalLog(BaseModel):
 
 
 auditlog.register(ContextLibrary)
-auditlog.register(ContextSource)
+auditlog.register(ContextSource, exclude_fields=["body"])

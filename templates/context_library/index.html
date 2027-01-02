@@ -17,22 +17,19 @@
         {% endif %}
     </header>
 
-    <section class="space-y-3" aria-labelledby="libs-title">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 id="libs-title" class="text-sm font-semibold">Libraries</h3>
-            {% if all_tags %}
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <c-btn href="{% url 'context_library' %}" variant="{% if not active_tag %}secondary{% else %}ghost{% endif %}" size="sm">All</c-btn>
-                    {% for t in all_tags %}
-                        <c-btn href="?tag={{ t }}" variant="{% if active_tag == t %}secondary{% else %}ghost{% endif %}" size="sm">{{ t }}</c-btn>
-                    {% endfor %}
-                </div>
-            {% endif %}
-        </div>
+    <c-card title="Libraries" body_class="space-y-4">
+        {% if all_tags %}
+            <div class="flex flex-wrap items-center gap-1.5">
+                <c-btn href="{% url 'context_library' %}" variant="{% if not active_tag %}secondary{% else %}ghost{% endif %}" size="sm">All</c-btn>
+                {% for t in all_tags %}
+                    <c-btn href="?tag={{ t }}" variant="{% if active_tag == t %}secondary{% else %}ghost{% endif %}" size="sm">{{ t }}</c-btn>
+                {% endfor %}
+            </div>
+        {% endif %}
         {% if libraries %}
-            <ul class="divide-border divide-y rounded-lg border">
+            <ul class="divide-y">
                 {% for lib in libraries %}
-                    <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-4">
+                    <li class="flex flex-wrap items-center justify-between gap-3 py-4">
                         <div class="space-y-1">
                             <div class="flex flex-wrap items-center gap-2">
                                 <a href="{% url 'context_library_detail' lib.pk %}" class="text-sm font-medium underline-offset-4 hover:underline">
@@ -52,8 +49,12 @@
                 {% endfor %}
             </ul>
         {% else %}
-            <p class="text-muted-foreground text-sm">No context libraries yet.</p>
+            <c-empty title="No context libraries yet" description="Create a library to upload documents and index them for retrieval.">
+                {% if can_manage %}
+                    <c-btn href="{% url 'context_library_new' %}">New library</c-btn>
+                {% endif %}
+            </c-empty>
         {% endif %}
-    </section>
+    </c-card>
 </div>
 {% endblock %}

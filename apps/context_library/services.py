@@ -226,23 +226,21 @@ def add_text_source(library: ContextLibrary, *, title: str, body: str, tags=()) 
 
 
 def retry_source(source: ContextSource) -> bool:
-    """Reset a non-processing source and re-queue ingestion. Returns False if already processing."""
-    if source.status == SourceStatus.PROCESSING:
-        return False
-    source.status = SourceStatus.PENDING
-    source.error_message = ""
-    source.attempts = 0
-    source.processing_started_at = None
-    source.save(
-        update_fields=[
-            "status",
-            "error_message",
-            "attempts",
-            "processing_started_at",
-            "updated_at",
-        ]
+    """Atomically reset a non-processing source and re-queue ingestion."""
+    updated = (
+        ContextSource.objects.filter(pk=source.pk)
+        .exclude(status=SourceStatus.PROCESSING)
+        .update(
+            status=SourceStatus.PENDING,
+            error_message="",
+            attempts=0,
+            processing_started_at=None,
+        )
     )
+    if not updated:
+        return False
     async_task("apps.context_library.tasks.ingest_source_task", str(source.pk))
+    source.refresh_from_db()
     return True
 
 
@@ -444,6 +442,7 @@ def select_for_pack(
 def _expand_neighbors(
     chosen: list[ContextChunk],
     *,
+    organization_id=None,
     max_chars: int,
     used_chars: int,
     exclude_ids=(),
@@ -451,6 +450,7 @@ def _expand_neighbors(
     """Attach +-1 adjacent chunks from the same source when char budget permits."""
     if not chosen or used_chars >= max_chars:
         return chosen, used_chars
+    org_id = chosen[0].organization_id if organization_id is None else organization_id
     seen = {c.pk for c in chosen} | set(exclude_ids)
     filters = Q()
     for chunk in chosen:
@@ -460,7 +460,11 @@ def _expand_neighbors(
     if not filters:
         return chosen, used_chars
 
-    neighbors = list(ContextChunk.objects.filter(filters).exclude(pk__in=seen))
+    neighbors = list(
+        ContextChunk.objects.filter(filters, organization_id=org_id)
+        .exclude(pk__in=seen)
+        .order_by("source_id", "chunk_index")
+    )
     merged = list(chosen)
     for nb in neighbors:
         if used_chars + nb.char_count > max_chars:
@@ -486,15 +490,18 @@ def retrieve(
     caller: str = "",
 ) -> ContextPack:
     """Query ParadeDB BM25 in one pass and pack a diversity-capped ContextPack."""
-    if organization is None:
+    if organization is None or not query or not query.strip():
         return ContextPack()
+    limit = max(1, min(50, limit))
+    max_chars = max(500, min(64000, max_chars))
+    exclude_tuple = tuple(exclude_ids)
     terms = _query_terms(query)
     lib_ids = [lid for lid in (library_ids or ()) if lid]
     qs = _scope_queryset(
         organization,
         library_ids=lib_ids,
         tags=tags,
-        exclude_ids=exclude_ids,
+        exclude_ids=exclude_tuple,
     )
     hits = _paradedb_candidates(qs, terms, limit=limit * 3)
     chosen, total_chars = select_for_pack(
@@ -506,9 +513,10 @@ def retrieve(
     if expand_neighbors:
         chosen, total_chars = _expand_neighbors(
             chosen,
+            organization_id=organization.pk,
             max_chars=max_chars,
             used_chars=total_chars,
-            exclude_ids=exclude_ids,
+            exclude_ids=exclude_tuple,
         )
 
     try:

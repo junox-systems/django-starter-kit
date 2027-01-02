@@ -229,14 +229,33 @@ def test_context_api_retrieve_with_bearer_and_session(client, api_env):
     assert miss.status_code == 200
     assert miss.json()["chunks"] == []
 
-    # Unknown library_id returns 422 rather than silently ignoring scope.
-    bad_lib = client.post(
+    # Unknown or cross-org library_id returns 422 rather than silently ignoring scope.
+    other_lib = ContextLibrary.objects.create(organization=api_env["other_org"], name="Secret")
+    for bad_id in (str(uuid.uuid4()), str(other_lib.pk)):
+        bad_lib = client.post(
+            reverse("api-context-retrieve"),
+            data={"query": "contrarian observation", "library_ids": [bad_id]},
+            content_type="application/json",
+            **_bearer(api_env["member_token"]),
+        )
+        assert bad_lib.status_code == 422
+
+    # Blank query returns 422.
+    blank_q = client.post(
         reverse("api-context-retrieve"),
-        data={"query": "contrarian observation", "library_ids": [str(uuid.uuid4())]},
+        data={"query": "   "},
         content_type="application/json",
         **_bearer(api_env["member_token"]),
     )
-    assert bad_lib.status_code == 422
+    assert blank_q.status_code == 422
+
+    # User with no org gets 403 on library detail (no existence oracle).
+    loner = User.objects.create_user(email="loner@example.com", username="loner", password="pw")
+    client.force_login(loner)
+    assert (
+        client.get(reverse("api-context-library-detail", args=[lib_id])).status_code
+        == 403
+    )
 
     client.force_login(api_env["user"])
     sess_res = client.post(

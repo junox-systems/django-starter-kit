@@ -20,6 +20,11 @@
   let bannerError = $state("");
   let activeCount = $state(0);
   let fileInput;
+  let redirectTimer;
+
+  $effect(() => () => {
+    if (redirectTimer) clearTimeout(redirectTimer);
+  });
 
   const allDone = $derived(
     items.length > 0 && items.every((item) => item.status === "queued")
@@ -118,7 +123,8 @@
         updateItem(id, { status: "queued", progress: 100, error: "" });
         finish();
         if (items.length > 0 && items.every((i) => i.status === "queued")) {
-          setTimeout(() => window.location.assign(libraryUrl), 400);
+          if (redirectTimer) clearTimeout(redirectTimer);
+          redirectTimer = setTimeout(() => window.location.assign(libraryUrl), 400);
         }
         return;
       }

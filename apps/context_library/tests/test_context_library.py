@@ -2,6 +2,7 @@ from datetime import timedelta
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 
@@ -113,6 +114,10 @@ def test_retrieve_scopes_by_library_ids(ctx_env):
     pack = retrieve("ParadeDB", organization=ctx_env["org"], library_ids=[lib1.pk])
     assert len(pack.chunks) >= 1
     assert all(c.library_id == lib1.pk for c in pack.chunks)
+
+    # Generator exclude_ids must not be exhausted before neighbor expansion.
+    c0 = s1.chunks.get(chunk_index=0)
+    assert retrieve("ParadeDB", organization=ctx_env["org"], exclude_ids=(pk for pk in [c0.pk])).chunks != [c0]
 
 
 @pytest.mark.django_db
@@ -541,3 +546,60 @@ def test_ingest_source_stale_worker_guard_preserves_newer_chunks(ctx_env):
     )
     assert ingest_source(src, expected_started_at=t_old) == 0
     assert list(src.chunks.values_list("content", flat=True)) == ["Kept chunk"]
+
+
+@pytest.mark.django_db
+def test_cotton_empty_states_csrf_form_and_no_org_user(ctx_env, monkeypatch):
+    from apps.context_library.forms import ContextLibraryForm
+
+    # Form validation: blank name rejected, tags round-trip.
+    bad_form = ContextLibraryForm({"name": "   "}, organization=ctx_env["org"])
+    assert not bad_form.is_valid()
+
+    # No-org user handling.
+    loner = User.objects.create_user(username="lonerctx", email="lonerctx@example.com", password="pw")
+    loner_client = Client()
+    loner_client.force_login(loner)
+    assert loner_client.get(reverse("context_library")).status_code == 200
+    assert loner_client.get(reverse("context_library_new")).status_code == 302
+
+    # Cotton rendering + empty states across all routes.
+    c = Client()
+    c.force_login(ctx_env["user"])
+    idx = c.get(reverse("context_library"))
+    assert b"<c-" not in idx.content
+    assert b'class="empty"' in idx.content
+
+    lib = ContextLibrary.objects.create(organization=ctx_env["org"], name="Empty Lib", tags=["ops"])
+    det = c.get(reverse("context_library_detail", args=[lib.pk]))
+    assert b"<c-" not in det.content
+    assert b'class="empty"' in det.content
+
+    empty_src = ContextSource.objects.create(library=lib, title="Pending", body="")
+    sdet = c.get(reverse("context_source_detail", args=[lib.pk, empty_src.pk]))
+    assert b"<c-" not in sdet.content
+    assert b'class="empty"' in sdet.content
+
+    # Upload with tags + auditlog exclusion check (CsrfViewMiddleware is disabled in test settings,
+    # so verify csrfToken is rendered into upload_config).
+    monkeypatch.setattr("apps.context_library.services.async_task", lambda *a, **kw: None)
+    add_page = c.get(reverse("context_library_add_sources", args=[lib.pk]))
+    assert b"<c-" not in add_page.content
+    assert add_page.context["upload_config"]["csrfToken"]
+
+    up_res = c.post(
+        reverse("context_source_upload", args=[lib.pk]),
+        {"file": SimpleUploadedFile("tagged.md", b"# Tagged\n\nBody text."), "tags": "Ops, Guide"},
+    )
+    assert up_res.status_code == 201
+    uploaded = ContextSource.objects.get(pk=up_res.json()["id"])
+    assert uploaded.tags == ["ops", "guide"]
+    if uploaded.file:
+        uploaded.file.delete(save=False)
+
+    # Auditlog excludes ContextSource.body.
+    from auditlog.models import LogEntry
+
+    entries = LogEntry.objects.get_for_object(uploaded)
+    assert entries.exists()
+    assert "body" not in entries.first().changes_dict

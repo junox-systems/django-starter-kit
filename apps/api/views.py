@@ -131,20 +131,21 @@ def _require_org_perm(controller, perm: str, obj=None):
     return org
 
 
-def _get_library(controller, library_id, *, perm: str = "orgs.view_organization") -> ContextLibrary:
-    org = _organization(controller)
-    if org is None:
-        raise APIError(
-            controller.format_error("Library not found"),
-            status_code=HTTPStatus.NOT_FOUND,
-        )
-    library = list_libraries(org).filter(pk=library_id).first()
+def _get_library(
+    controller,
+    library_id,
+    *,
+    perm: str = "orgs.view_organization",
+    annotated: bool = False,
+) -> ContextLibrary:
+    org = _require_org_perm(controller, perm)
+    qs = list_libraries(org) if annotated else ContextLibrary.objects.for_org(org)
+    library = qs.filter(pk=library_id).first()
     if library is None:
         raise APIError(
             controller.format_error("Library not found"),
             status_code=HTTPStatus.NOT_FOUND,
         )
-    _require_org_perm(controller, perm, library.organization)
     return library
 
 
@@ -160,12 +161,15 @@ def _get_source(controller, library_id, source_id, *, perm: str = "orgs.view_org
 
 
 def _library_schema(lib: ContextLibrary) -> LibrarySchema:
+    source_count = getattr(lib, "source_count", None)
+    if source_count is None:
+        source_count = lib.sources.count()
     return LibrarySchema(
         id=lib.pk,
         name=lib.name,
         tags=list(lib.tags or ()),
         description=lib.description,
-        source_count=getattr(lib, "source_count", lib.sources.count()),
+        source_count=source_count,
         chunk_count=getattr(lib, "chunk_count", 0),
         created_at=lib.created_at.isoformat(),
         updated_at=lib.updated_at.isoformat(),
@@ -204,6 +208,7 @@ class ContextLibraryListController(Controller[MsgspecSerializer]):
 
     auth = CONTEXT_AUTH
     responses = [
+        ResponseSpec(LibrarySchema, status_code=HTTPStatus.CREATED),
         ResponseSpec(ErrorModel, status_code=HTTPStatus.FORBIDDEN),
         ResponseSpec(ErrorModel, status_code=HTTPStatus.UNPROCESSABLE_ENTITY),
     ]
@@ -239,7 +244,7 @@ class ContextLibraryDetailController(Controller[MsgspecSerializer]):
     ]
 
     def get(self, parsed_path: Path[LibraryPathParams]) -> LibrarySchema:
-        return _library_schema(_get_library(self, parsed_path.library_id))
+        return _library_schema(_get_library(self, parsed_path.library_id, annotated=True))
 
     def delete(self, parsed_path: Path[LibraryPathParams]) -> StatusSchema:
         lib = _get_library(self, parsed_path.library_id, perm="orgs.delete_organization")
@@ -252,9 +257,11 @@ class ContextSourceListController(Controller[MsgspecSerializer]):
 
     auth = CONTEXT_AUTH
     responses = [
+        ResponseSpec(SourceSchema, status_code=HTTPStatus.CREATED),
         ResponseSpec(ErrorModel, status_code=HTTPStatus.BAD_REQUEST),
         ResponseSpec(ErrorModel, status_code=HTTPStatus.FORBIDDEN),
         ResponseSpec(ErrorModel, status_code=HTTPStatus.NOT_FOUND),
+        ResponseSpec(ErrorModel, status_code=HTTPStatus.UNPROCESSABLE_ENTITY),
     ]
 
     def get(
@@ -288,6 +295,7 @@ class ContextSourceUploadController(Controller[MsgspecSerializer]):
 
     auth = CONTEXT_AUTH
     responses = [
+        ResponseSpec(SourceSchema, status_code=HTTPStatus.CREATED),
         ResponseSpec(ErrorModel, status_code=HTTPStatus.BAD_REQUEST),
         ResponseSpec(ErrorModel, status_code=HTTPStatus.FORBIDDEN),
         ResponseSpec(ErrorModel, status_code=HTTPStatus.NOT_FOUND),
@@ -395,6 +403,11 @@ class ContextRetrieveController(Controller[MsgspecSerializer]):
 
     def post(self, parsed_body: Body[RetrieveBody]) -> RetrieveResultSchema:
         org = _require_org_perm(self, "orgs.view_organization")
+        if not parsed_body.query.strip():
+            raise APIError(
+                self.format_error("Query must not be empty"),
+                status_code=HTTPStatus.UNPROCESSABLE_ENTITY,
+            )
         if parsed_body.library_ids:
             owned = set(
                 ContextLibrary.objects.for_org(org)

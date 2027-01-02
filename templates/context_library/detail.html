@@ -22,22 +22,19 @@
         {% endif %}
     </header>
 
-    <section class="space-y-3" aria-labelledby="sources-title">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 id="sources-title" class="text-sm font-semibold">Sources ({{ sources|length }})</h3>
-            {% if all_tags %}
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <c-btn href="{% url 'context_library_detail' library.pk %}" variant="{% if not active_tag %}secondary{% else %}ghost{% endif %}" size="sm">All</c-btn>
-                    {% for t in all_tags %}
-                        <c-btn href="?tag={{ t }}" variant="{% if active_tag == t %}secondary{% else %}ghost{% endif %}" size="sm">{{ t }}</c-btn>
-                    {% endfor %}
-                </div>
-            {% endif %}
-        </div>
+    <c-card title="Sources ({{ sources|length }})" body_class="space-y-4">
+        {% if all_tags %}
+            <div class="flex flex-wrap items-center gap-1.5">
+                <c-btn href="{% url 'context_library_detail' library.pk %}" variant="{% if not active_tag %}secondary{% else %}ghost{% endif %}" size="sm">All</c-btn>
+                {% for t in all_tags %}
+                    <c-btn href="?tag={{ t }}" variant="{% if active_tag == t %}secondary{% else %}ghost{% endif %}" size="sm">{{ t }}</c-btn>
+                {% endfor %}
+            </div>
+        {% endif %}
         {% if sources %}
-            <ul class="divide-border divide-y rounded-lg border">
+            <ul class="divide-y">
                 {% for src in sources %}
-                    <li class="space-y-2 px-4 py-3">
+                    <li class="space-y-2 py-3">
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <div class="flex flex-wrap items-center gap-2">
                                 <a href="{% url 'context_source_detail' library.pk src.pk %}" class="text-sm font-medium underline-offset-4 hover:underline">
@@ -77,16 +74,16 @@
                 {% endfor %}
             </ul>
         {% else %}
-            <p class="text-muted-foreground text-sm">No sources ingested yet.</p>
+            <c-empty title="No sources ingested yet" description="Upload Markdown, PDF, DOCX, EPUB, or text files to index chunks.">
+                {% if can_manage %}
+                    <c-btn href="{% url 'context_library_add_sources' library.pk %}">Add sources</c-btn>
+                {% endif %}
+            </c-empty>
         {% endif %}
-    </section>
+    </c-card>
 
     {% if can_delete %}
-        <section class="border-destructive/30 flex flex-wrap items-center justify-between gap-4 rounded-lg border p-4" aria-labelledby="danger-title">
-            <div>
-                <h3 id="danger-title" class="text-destructive text-sm font-semibold">Danger zone</h3>
-                <p class="text-muted-foreground text-xs">Permanently delete this library, all sources, and all indexed chunks.</p>
-            </div>
+        <c-card title="Delete library" description="Permanently delete this library, all sources, and all indexed chunks.">
             <c-btn type="button" variant="destructive" size="sm" onclick="document.getElementById('delete-library-{{ library.pk }}').showModal()">Delete library</c-btn>
             <c-dialog id="delete-library-{{ library.pk }}" title="Delete library?" description="Permanently delete '{{ library.name }}', all sources, and all indexed chunks?">
                 <c-slot name="actions">
@@ -96,7 +93,7 @@
                     </c-form>
                 </c-slot>
             </c-dialog>
-        </section>
+        </c-card>
     {% endif %}
 </div>
 {% endblock %}
