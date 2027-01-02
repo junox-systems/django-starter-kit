@@ -42,6 +42,8 @@ dependencies = [
     "dj-control-room[cache,urls,signals]>=1.8.1",
     "django-paradedb>=0.20.0",
     "django-cotton>=2.8.0",
+    "xberg>=1.5.5",
+    "magika>=1.0.3",
 ]
 
 # Dev-only: the production image runs `uv sync --no-dev`.
