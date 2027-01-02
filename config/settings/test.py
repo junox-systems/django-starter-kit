@@ -6,27 +6,13 @@ These settings are used when running tests to ensure a consistent and isolated
 testing environment.
 """
 
+import os
+
 from .base import *  # noqa: F403
 
-# Use an in-memory SQLite database for faster tests
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": ":memory:",
-    }
-}
-
-
-# Disable migrations for faster tests
-class DisableMigrations:
-    def __contains__(self, item):
-        return True
-
-    def __getitem__(self, item):
-        return None
-
-
-MIGRATION_MODULES = DisableMigrations()
+# Default to ParadeDB (via testcontainers in conftest.py or TEST_DATABASE_URL).
+if os.environ.get("TEST_DATABASE_URL"):
+    DATABASES = {"default": env.db("TEST_DATABASE_URL")}  # noqa: F405
 
 # Use a fast password hasher for tests
 PASSWORD_HASHERS = [
