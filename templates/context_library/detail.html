@@ -1,0 +1,102 @@
+{% extends "base_app.html" %}
+
+{% block title %}{{ library.name }} — Context Library — {{ app_name }}{% endblock %}
+{% block page_title %}{{ library.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <c-breadcrumb back="Context Library" back_url="{% url 'context_library' %}" current="{{ library.name }}" />
+
+    <header class="flex flex-wrap items-start justify-between gap-4">
+        <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-2xl font-semibold tracking-tight">{{ library.name }}</h2>
+                {% for t in library.tags %}
+                    <c-badge variant="outline">{{ t }}</c-badge>
+                {% endfor %}
+            </div>
+            {% if library.description %}<p class="text-muted-foreground text-sm">{{ library.description }}</p>{% endif %}
+        </div>
+        {% if can_manage %}
+            <c-btn href="{% url 'context_library_add_sources' library.pk %}">Add sources</c-btn>
+        {% endif %}
+    </header>
+
+    <section class="space-y-3" aria-labelledby="sources-title">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="sources-title" class="text-sm font-semibold">Sources ({{ sources|length }})</h3>
+            {% if all_tags %}
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <c-btn href="{% url 'context_library_detail' library.pk %}" variant="{% if not active_tag %}secondary{% else %}ghost{% endif %}" size="sm">All</c-btn>
+                    {% for t in all_tags %}
+                        <c-btn href="?tag={{ t }}" variant="{% if active_tag == t %}secondary{% else %}ghost{% endif %}" size="sm">{{ t }}</c-btn>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        {% if sources %}
+            <ul class="divide-border divide-y rounded-lg border">
+                {% for src in sources %}
+                    <li class="space-y-2 px-4 py-3">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <a href="{% url 'context_source_detail' library.pk src.pk %}" class="text-sm font-medium underline-offset-4 hover:underline">
+                                    {{ src.title }}
+                                </a>
+                                <c-badge variant="{% if src.status == 'failed' %}destructive{% elif src.status == 'ready' %}secondary{% else %}outline{% endif %}">
+                                    {{ src.get_status_display }}
+                                </c-badge>
+                                {% for t in src.tags %}
+                                    <c-badge variant="outline">{{ t }}</c-badge>
+                                {% endfor %}
+                                <span class="text-muted-foreground text-xs">· {{ src.chunk_count }} chunks</span>
+                            </div>
+                            {% if can_manage %}
+                                <div class="flex items-center gap-2">
+                                    {% if src.status != 'processing' %}
+                                        <c-form action="{% url 'context_source_retry' library.pk src.pk %}">
+                                            <c-btn type="submit" variant="ghost" size="sm">Re-index</c-btn>
+                                        </c-form>
+                                    {% endif %}
+                                    <c-btn type="button" variant="outline" size="sm" onclick="document.getElementById('remove-source-{{ src.pk }}').showModal()">Remove</c-btn>
+                                    <c-dialog id="remove-source-{{ src.pk }}" title="Remove source?" description="Remove '{{ src.title }}' and its {{ src.chunk_count }} indexed chunks?">
+                                        <c-slot name="actions">
+                                            <c-btn type="button" variant="outline" onclick="this.closest('dialog').close()">Cancel</c-btn>
+                                            <c-form action="{% url 'context_source_delete' library.pk src.pk %}">
+                                                <c-btn type="submit" variant="destructive">Remove</c-btn>
+                                            </c-form>
+                                        </c-slot>
+                                    </c-dialog>
+                                </div>
+                            {% endif %}
+                        </div>
+                        {% if src.status == 'failed' and src.error_message %}
+                            <p class="text-destructive text-xs">{{ src.error_message }}</p>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-muted-foreground text-sm">No sources ingested yet.</p>
+        {% endif %}
+    </section>
+
+    {% if can_delete %}
+        <section class="border-destructive/30 flex flex-wrap items-center justify-between gap-4 rounded-lg border p-4" aria-labelledby="danger-title">
+            <div>
+                <h3 id="danger-title" class="text-destructive text-sm font-semibold">Danger zone</h3>
+                <p class="text-muted-foreground text-xs">Permanently delete this library, all sources, and all indexed chunks.</p>
+            </div>
+            <c-btn type="button" variant="destructive" size="sm" onclick="document.getElementById('delete-library-{{ library.pk }}').showModal()">Delete library</c-btn>
+            <c-dialog id="delete-library-{{ library.pk }}" title="Delete library?" description="Permanently delete '{{ library.name }}', all sources, and all indexed chunks?">
+                <c-slot name="actions">
+                    <c-btn type="button" variant="outline" onclick="this.closest('dialog').close()">Cancel</c-btn>
+                    <c-form action="{% url 'context_library_delete' library.pk %}">
+                        <c-btn type="submit" variant="destructive">Delete library</c-btn>
+                    </c-form>
+                </c-slot>
+            </c-dialog>
+        </section>
+    {% endif %}
+</div>
+{% endblock %}
