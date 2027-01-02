@@ -1,0 +1,60 @@
+{% extends "base_app.html" %}
+
+{% block title %}Context Library — {{ app_name }}{% endblock %}
+{% block page_title %}Context Library{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <header class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+            <h2 class="text-2xl font-semibold tracking-tight">Context Library</h2>
+            <p class="text-muted-foreground mt-1 text-sm">
+                Tagged knowledge libraries indexed in ParadeDB for retrieval.
+            </p>
+        </div>
+        {% if can_manage %}
+            <c-btn href="{% url 'context_library_new' %}">New library</c-btn>
+        {% endif %}
+    </header>
+
+    <c-card title="Libraries" body_class="space-y-4">
+        {% if all_tags %}
+            <div class="flex flex-wrap items-center gap-1.5">
+                <c-btn href="{% url 'context_library' %}" variant="{% if not active_tag %}secondary{% else %}ghost{% endif %}" size="sm">All</c-btn>
+                {% for t in all_tags %}
+                    <c-btn href="?tag={{ t }}" variant="{% if active_tag == t %}secondary{% else %}ghost{% endif %}" size="sm">{{ t }}</c-btn>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% if libraries %}
+            <ul class="divide-y">
+                {% for lib in libraries %}
+                    <li class="flex flex-wrap items-center justify-between gap-3 py-4">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <a href="{% url 'context_library_detail' lib.pk %}" class="text-sm font-medium underline-offset-4 hover:underline">
+                                    {{ lib.name }}
+                                </a>
+                                <span class="text-muted-foreground text-xs">· {{ lib.source_count }} sources · {{ lib.chunk_count }} chunks</span>
+                            </div>
+                            {% if lib.description %}<p class="text-muted-foreground text-sm">{{ lib.description }}</p>{% endif %}
+                        </div>
+                        <div class="ml-auto flex shrink-0 items-center gap-2">
+                            {% for t in lib.tags %}
+                                <c-badge variant="outline">{{ t }}</c-badge>
+                            {% endfor %}
+                            <c-btn href="{% url 'context_library_detail' lib.pk %}" variant="outline" size="sm">Open</c-btn>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <c-empty title="No context libraries yet" description="Create a library to upload documents and index them for retrieval.">
+                {% if can_manage %}
+                    <c-btn href="{% url 'context_library_new' %}">New library</c-btn>
+                {% endif %}
+            </c-empty>
+        {% endif %}
+    </c-card>
+</div>
+{% endblock %}

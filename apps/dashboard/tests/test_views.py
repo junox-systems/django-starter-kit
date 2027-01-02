@@ -194,7 +194,7 @@ class AppNavTests(TestCase):
             g["label"]: [i["label"] for i in g["items"]]
             for g in response.context["app_nav"]["groups"]
         }
-        self.assertEqual(groups["Application"], ["Dashboard"])
+        self.assertEqual(groups["Application"], ["Dashboard", "Context Library"])
         self.assertEqual(
             groups["Account"][:3], ["Activity", "Profile", "Organizations"]
         )

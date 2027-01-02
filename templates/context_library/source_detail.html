@@ -1,0 +1,91 @@
+{% extends "base_app.html" %}
+
+{% block title %}{{ source.title }} — {{ library.name }} — {{ app_name }}{% endblock %}
+{% block page_title %}{{ source.title }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <c-breadcrumb back="{{ library.name }}" back_url="{% url 'context_library_detail' library.pk %}" current="{{ source.title }}" />
+
+    <header class="flex flex-wrap items-start justify-between gap-4">
+        <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-2xl font-semibold tracking-tight">{{ source.title }}</h2>
+                <c-badge variant="{% if source.status == 'failed' %}destructive{% elif source.status == 'ready' %}secondary{% else %}outline{% endif %}">
+                    {{ source.get_status_display }}
+                </c-badge>
+                {% for t in source.tags %}
+                    <c-badge variant="outline">{{ t }}</c-badge>
+                {% endfor %}
+            </div>
+            <p class="text-muted-foreground text-sm">
+                {{ source.chunk_count }} chunks{% if source.last_indexed_at %} · Indexed {{ source.last_indexed_at|date:"Y-m-d H:i" }}{% endif %}
+            </p>
+        </div>
+        {% if can_manage %}
+            <div class="flex items-center gap-2">
+                {% if source.status != 'processing' %}
+                    <c-form action="{% url 'context_source_retry' library.pk source.pk %}">
+                        <c-btn type="submit" variant="outline" size="sm">Re-index</c-btn>
+                    </c-form>
+                {% endif %}
+                <c-btn type="button" variant="destructive" size="sm" onclick="document.getElementById('remove-source-{{ source.pk }}').showModal()">Remove</c-btn>
+                <c-dialog id="remove-source-{{ source.pk }}" title="Remove source?" description="Remove '{{ source.title }}' and its {{ source.chunk_count }} indexed chunks?">
+                    <c-slot name="actions">
+                        <c-btn type="button" variant="outline" onclick="this.closest('dialog').close()">Cancel</c-btn>
+                        <c-form action="{% url 'context_source_delete' library.pk source.pk %}">
+                            <c-btn type="submit" variant="destructive">Remove</c-btn>
+                        </c-form>
+                    </c-slot>
+                </c-dialog>
+            </div>
+        {% endif %}
+    </header>
+
+    {% if source.status == 'failed' and source.error_message %}
+        <c-alert variant="destructive">{{ source.error_message }}</c-alert>
+    {% endif %}
+
+    <section class="space-y-3" aria-labelledby="chunks-title">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="chunks-title" class="text-sm font-semibold">Chunks ({{ page_obj.paginator.count }})</h3>
+            {% if page_obj.has_other_pages %}
+                <span class="text-muted-foreground text-xs">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            {% endif %}
+        </div>
+        {% if chunks %}
+            <div class="space-y-3">
+                {% for chunk in chunks %}
+                    <c-card>
+                        <div class="min-w-0 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-sm font-medium">
+                                    #{{ chunk.chunk_index }}{% if chunk.heading %} · {{ chunk.heading }}{% endif %}
+                                </span>
+                                <span class="text-muted-foreground text-xs">{{ chunk.char_count }} chars</span>
+                            </div>
+                            <p class="overflow-hidden break-words text-sm whitespace-pre-wrap">{{ chunk.content }}</p>
+                        </div>
+                    </c-card>
+                {% endfor %}
+            </div>
+            {% if page_obj.has_other_pages %}
+                <nav class="flex items-center justify-between pt-2" aria-label="Chunks pagination">
+                    <div>
+                        {% if page_obj.has_previous %}
+                            <c-btn href="?page={{ page_obj.previous_page_number }}" variant="outline" size="sm">Previous</c-btn>
+                        {% endif %}
+                    </div>
+                    <div>
+                        {% if page_obj.has_next %}
+                            <c-btn href="?page={{ page_obj.next_page_number }}" variant="outline" size="sm">Next</c-btn>
+                        {% endif %}
+                    </div>
+                </nav>
+            {% endif %}
+        {% else %}
+            <c-empty title="No chunks indexed yet" description="Chunks appear once ingestion completes." />
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
