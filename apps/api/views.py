@@ -416,8 +416,11 @@ class ContextRetrieveController(Controller[MsgspecSerializer]):
             expand_neighbors=parsed_body.expand_neighbors,
             caller=parsed_body.caller,
         )
-        return RetrieveResultSchema(
-            chunks=[_chunk_schema(c) for c in pack.chunks],
-            total_chars=pack.total_chars,
-            prompt_blocks=pack.as_prompt_blocks(),
+        return self.to_response(
+            RetrieveResultSchema(
+                chunks=[_chunk_schema(c) for c in pack.chunks],
+                total_chars=pack.total_chars,
+                prompt_blocks=pack.as_prompt_blocks(),
+            ),
+            status_code=HTTPStatus.OK,
         )
