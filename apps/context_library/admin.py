@@ -1,0 +1,35 @@
+from django.contrib import admin
+
+from .models import ContextChunk, ContextLibrary, ContextSource, RetrievalLog
+
+
+@admin.register(ContextLibrary)
+class ContextLibraryAdmin(admin.ModelAdmin):
+    list_display = ("name", "tags", "organization", "updated_at")
+
+
+@admin.register(ContextSource)
+class ContextSourceAdmin(admin.ModelAdmin):
+    list_display = ("title", "library", "tags", "status", "chunk_count", "last_indexed_at", "created_at")
+    list_filter = ("status",)
+
+
+@admin.register(ContextChunk)
+class ContextChunkAdmin(admin.ModelAdmin):
+    list_display = ("source", "chunk_index", "tags", "char_count", "signal_score")
+
+
+@admin.register(RetrievalLog)
+class RetrievalLogAdmin(admin.ModelAdmin):
+    list_display = ("query", "caller", "organization", "total_chars", "created_at")
+    list_filter = ("caller",)
+    readonly_fields = (
+        "organization",
+        "query",
+        "caller",
+        "library_ids",
+        "returned_chunk_ids",
+        "scores",
+        "total_chars",
+        "created_at",
+    )

@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "apps.pages",
     "apps.dashboard",
     "apps.orgs",
+    "apps.context_library",
     # Django Built-in
     "django.contrib.admin",
     "django.contrib.auth",
