@@ -329,7 +329,7 @@ Deps: `uv add|remove <pkg>`, `uv sync`; JS `cd frontend && pnpm add|remove <pkg>
 
 ## Testing & CI
 
-- `just test` → pytest, `config.settings.test`. Tests per app in `apps/<name>/tests/`. Warnings are errors (`filterwarnings` in `pyproject.toml`).
+- `just test` → pytest, `config.settings.test` (ephemeral ParadeDB via Docker/`testcontainers`, or `TEST_DATABASE_URL`). Tests per app in `apps/<name>/tests/`. Warnings are errors (`filterwarnings` in `pyproject.toml`).
 - `just test-assets` → the build assertions in `apps/core/tests/test_frontend.py`; needs `frontend/dist`, so run after `just vite-build`.
 - `just e2e` → browser tests vs built assets (`-m e2e`).
 - `just check-deploy` → `check --deploy --fail-level WARNING` on production settings. Silenced in `production.py`: TLS W004/W008 (SSL/HSTS stay opt-in) and the Vite/staticfiles warnings that only report missing build output, since the check runs on a clean tree; any other warning fails.

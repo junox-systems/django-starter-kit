@@ -228,7 +228,7 @@ just lint            # ruff check
 just lint-fix        # ruff check --fix
 just format          # ruff format
 just precommit       # all pre-commit hooks
-just test            # pytest
+just test            # pytest (ephemeral ParadeDB via Docker/testcontainers, or TEST_DATABASE_URL)
 ```
 
 `make <target>` works for the same names, except `precommit` (just only).
