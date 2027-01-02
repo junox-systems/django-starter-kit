@@ -1,14 +1,19 @@
 """ContextLibrary: org-scoped document store and BM25 retrieval on ParadeDB."""
 
+import logging
 from pathlib import Path
 import re
 import uuid
 
 from auditlog.registry import auditlog
-from django.db import models
+from django.db import models, transaction
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from paradedb import ParadeDBIndex, ParadeDBManager, Tokenizer
 
 from apps.core.models import BaseModel
+
+logger = logging.getLogger(__name__)
 
 MAX_TAGS = 10
 _TAG_CLEAN_RE = re.compile(r"[^a-z0-9-]+")
@@ -21,7 +26,7 @@ def normalize_tags(raw) -> list[str]:
     parts = raw.split(",") if isinstance(raw, str) else raw
     seen: list[str] = []
     for item in parts:
-        slug = _TAG_CLEAN_RE.sub("-", str(item).strip().lower()).strip("-")[:40]
+        slug = _TAG_CLEAN_RE.sub("-", str(item).strip().lower()).strip("-")[:40].strip("-")
         if slug and slug not in seen:
             seen.append(slug)
             if len(seen) >= MAX_TAGS:
@@ -178,3 +183,17 @@ class RetrievalLog(BaseModel):
 
 auditlog.register(ContextLibrary)
 auditlog.register(ContextSource, exclude_fields=["body"])
+
+
+def _delete_source_file(storage, key: str) -> None:
+    try:
+        storage.delete(key)
+    except Exception:
+        logger.warning("Failed to delete storage key %s", key, exc_info=True)
+
+
+@receiver(post_delete, sender=ContextSource)
+def _cleanup_source_file_on_delete(sender, instance: ContextSource, **kwargs) -> None:
+    if instance.file:
+        storage, key = instance.file.storage, instance.file.name
+        transaction.on_commit(lambda: _delete_source_file(storage, key))

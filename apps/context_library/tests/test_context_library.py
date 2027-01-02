@@ -117,12 +117,17 @@ def test_retrieve_scopes_by_library_ids(ctx_env):
 
     # Generator exclude_ids must not be exhausted before neighbor expansion.
     c0 = s1.chunks.get(chunk_index=0)
-    assert retrieve("ParadeDB", organization=ctx_env["org"], exclude_ids=(pk for pk in [c0.pk])).chunks != [c0]
+    pack_ex = retrieve("ParadeDB", organization=ctx_env["org"], exclude_ids=(pk for pk in [c0.pk]))
+    assert c0.pk not in {c.pk for c in pack_ex.chunks}
+
+    # Non-ASCII / punctuation-only queries return empty pack rather than unfiltered org chunks.
+    assert retrieve("こんにちは 🚀", organization=ctx_env["org"]).chunks == []
 
 
 @pytest.mark.django_db
 def test_context_library_views_and_tenancy(client, ctx_env):
     assert normalize_tags(" Voice, Hooks! , voice, Q4 Launch ") == ["voice", "hooks", "q4-launch"]
+    assert normalize_tags("a" * 39 + " b") == ["a" * 39]
     client.force_login(ctx_env["user"])
     res = client.post(
         reverse("context_library_new"),
@@ -603,3 +608,21 @@ def test_cotton_empty_states_csrf_form_and_no_org_user(ctx_env, monkeypatch):
     entries = LogEntry.objects.get_for_object(uploaded)
     assert entries.exists()
     assert "body" not in entries.first().changes_dict
+
+
+@pytest.mark.django_db(transaction=True)
+def test_cascade_org_delete_cleans_up_source_files(tmp_path, settings):
+    settings.MEDIA_ROOT = tmp_path
+    from django.core.files.storage import default_storage
+
+    org = Organization.objects.create(name="Cascade Org")
+    lib = ContextLibrary.objects.create(organization=org, name="Cascade Lib")
+    src = ContextSource.objects.create(
+        library=lib,
+        title="Stored",
+        file=SimpleUploadedFile("stored.md", b"# Stored\n\nBody."),
+    )
+    key = src.file.name
+    assert default_storage.exists(key)
+    org.delete()
+    assert not default_storage.exists(key)

@@ -96,7 +96,7 @@ def library_detail(request, pk):
     library = _library(request, pk)
     org = library.organization
     tag = request.GET.get("tag", "").strip()
-    all_sources = library.sources.all()
+    all_sources = list_sources(library)
     sources = list_sources(library, tag=tag) if tag else all_sources
     all_tags = sorted({t for src in all_sources for t in (src.tags or ())})
     return render(

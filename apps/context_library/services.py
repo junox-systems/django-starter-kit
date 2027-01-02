@@ -10,7 +10,9 @@ import logging
 from pathlib import Path
 import re
 import zipfile
+import zlib
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import Coalesce
@@ -91,7 +93,7 @@ def validate_uploaded_file(uploaded) -> None:
                         raise SourceValidationError("Invalid DOCX file.")
                     if ext == ".epub" and "META-INF/container.xml" not in names and "mimetype" not in names:
                         raise SourceValidationError("Invalid EPUB file.")
-            except (zipfile.BadZipFile, OSError):
+            except (zipfile.BadZipFile, OSError, zlib.error, RuntimeError, EOFError):
                 raise SourceValidationError(f"Invalid {ext.lstrip('.').upper()} archive.") from None
         else:
             decoder = codecs.getincrementaldecoder("utf-8")()
@@ -145,7 +147,7 @@ def list_libraries(organization, *, tag: str = ""):
 
 def list_sources(library: ContextLibrary, *, tag: str = ""):
     """Return sources in `library`, optionally filtered by a tag."""
-    return _filter_by_tag(library.sources.all(), tag)
+    return _filter_by_tag(library.sources.defer("body"), tag)
 
 
 def create_library(
@@ -156,6 +158,8 @@ def create_library(
     description: str = "",
 ) -> ContextLibrary:
     """Create and validate a ContextLibrary for `organization`."""
+    if "\x00" in (name or "") or "\x00" in (description or ""):
+        raise ValidationError("Text fields must not contain NUL bytes.")
     lib = ContextLibrary(
         organization=organization,
         name=name,
@@ -167,26 +171,11 @@ def create_library(
     return lib
 
 
-def _delete_files(files: list[tuple]) -> None:
-    for storage, key in files:
-        try:
-            storage.delete(key)
-        except Exception:
-            logger.warning("Failed to delete storage key %s", key, exc_info=True)
-
-
 def delete_library(library: ContextLibrary) -> str:
-    """Delete `library` and remove its stored source files after commit."""
+    """Delete `library` (post_delete signal removes stored source files after commit)."""
     name = library.name
     with transaction.atomic():
-        files = [
-            (src.file.storage, src.file.name)
-            for src in library.sources.exclude(file="")
-            if src.file
-        ]
         library.delete()
-        if files:
-            transaction.on_commit(lambda: _delete_files(files))
     return name
 
 
@@ -208,6 +197,8 @@ def add_file_source(library: ContextLibrary, uploaded, *, tags=()) -> ContextSou
 
 def add_text_source(library: ContextLibrary, *, title: str, body: str, tags=()) -> ContextSource:
     """Validate and queue a raw text/markdown ContextSource for ingestion."""
+    if "\x00" in (title or "") or "\x00" in (body or ""):
+        raise SourceValidationError("Text fields must not contain NUL bytes.")
     clean_title = title.strip()[:160]
     clean_body = body.strip()
     if not clean_title:
@@ -245,13 +236,10 @@ def retry_source(source: ContextSource) -> bool:
 
 
 def delete_source(source: ContextSource) -> str:
-    """Delete `source` and remove its stored file after commit."""
+    """Delete `source` (post_delete signal removes stored file after commit)."""
     title = source.title
     with transaction.atomic():
-        files = [(source.file.storage, source.file.name)] if source.file else []
         source.delete()
-        if files:
-            transaction.on_commit(lambda: _delete_files(files))
     return title
 
 
@@ -277,7 +265,9 @@ def _query_terms(query: str) -> list[str]:
     for tok in re.findall(r"[A-Za-z0-9]{2,}", query.lower()):
         if tok not in seen:
             seen.append(tok)
-    return seen[:12]
+            if len(seen) >= 12:
+                break
+    return seen
 
 
 def _shingles(text: str, n: int = 3) -> set[tuple[str, ...]]:
@@ -496,6 +486,8 @@ def retrieve(
     max_chars = max(500, min(64000, max_chars))
     exclude_tuple = tuple(exclude_ids)
     terms = _query_terms(query)
+    if not terms:
+        return ContextPack()
     lib_ids = [lid for lid in (library_ids or ()) if lid]
     qs = _scope_queryset(
         organization,

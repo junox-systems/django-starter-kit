@@ -183,6 +183,25 @@ def test_context_api_crud_upload_chunks_and_rbac(client, api_env):
         == 404
     )
 
+    assert (
+        client.post(
+            list_url,
+            data={"name": "Bad\x00Lib"},
+            content_type="application/json",
+            **_bearer(api_env["owner_token"]),
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            sources_url,
+            data={"title": "Bad", "body": "x\x00y"},
+            content_type="application/json",
+            **_bearer(api_env["owner_token"]),
+        ).status_code
+        == 400
+    )
+
     detail_url = reverse("api-context-library-detail", args=[lib_id])
     assert client.delete(detail_url, **_bearer(api_env["admin_token"])).status_code == 403
     assert client.delete(detail_url, **_bearer(api_env["owner_token"])).status_code == 200

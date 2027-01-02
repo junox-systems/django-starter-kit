@@ -21,9 +21,14 @@
   let activeCount = $state(0);
   let fileInput;
   let redirectTimer;
+  let destroyed = false;
 
   $effect(() => () => {
-    if (redirectTimer) clearTimeout(redirectTimer);
+    destroyed = true;
+    if (redirectTimer) {
+      clearTimeout(redirectTimer);
+      redirectTimer = undefined;
+    }
   });
 
   const allDone = $derived(
@@ -44,7 +49,15 @@
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 
+  function cancelPendingRedirect() {
+    if (redirectTimer) {
+      clearTimeout(redirectTimer);
+      redirectTimer = undefined;
+    }
+  }
+
   function addFiles(fileList) {
+    cancelPendingRedirect();
     bannerError = "";
     const incoming = Array.from(fileList || []);
     if (!incoming.length) return;
@@ -119,12 +132,26 @@
     };
 
     xhr.onload = () => {
+      if (destroyed) return;
       if (xhr.status >= 200 && xhr.status < 300) {
+        let parsed;
+        try {
+          parsed = JSON.parse(xhr.responseText);
+        } catch {
+          parsed = null;
+        }
+        if (!parsed?.id) {
+          updateItem(id, { status: "error", error: "Unexpected upload response." });
+          finish();
+          return;
+        }
         updateItem(id, { status: "queued", progress: 100, error: "" });
         finish();
         if (items.length > 0 && items.every((i) => i.status === "queued")) {
-          if (redirectTimer) clearTimeout(redirectTimer);
-          redirectTimer = setTimeout(() => window.location.assign(libraryUrl), 400);
+          cancelPendingRedirect();
+          redirectTimer = setTimeout(() => {
+            if (!destroyed) window.location.assign(libraryUrl);
+          }, 400);
         }
         return;
       }
@@ -140,6 +167,7 @@
     };
 
     xhr.onerror = () => {
+      if (destroyed) return;
       const current = items.find((item) => item.id === id);
       if (current && current.attempts <= MAX_NET_RETRIES) {
         const delayMs = 1000 * current.attempts;
@@ -164,6 +192,7 @@
   }
 
   function retryItem(id) {
+    cancelPendingRedirect();
     updateItem(id, { status: "waiting", progress: 0, error: "", attempts: 0 });
     pumpQueue();
   }
